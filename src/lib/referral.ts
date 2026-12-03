@@ -17,6 +17,7 @@ export interface ReferralRecord {
   recruit_name: string;
   synced: boolean;
   created_at: string;
+  verification_status: 'pending' | 'verified';
 }
 
 /**
@@ -71,7 +72,7 @@ export async function fetchUnsyncedReferrals(
   const { data, error } = await supabase
     .from('referral_sub_nodes')
     .select(
-      'id, referrer_code, recruit_code, recruit_name, synced, created_at',
+      'id, referrer_code, recruit_code, recruit_name, synced, created_at, verification_status',
     )
     .eq('referrer_code', myCode);
 
