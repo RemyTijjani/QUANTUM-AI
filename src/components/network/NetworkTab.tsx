@@ -23,6 +23,7 @@ interface VerifiedReferral {
   recruit_code: string;
   recruit_name: string;
   created_at: string;
+  verification_status: 'pending' | 'verified';
 }
 
 const SHARE_TEXT = 'Mine ZP with me in ZORD Autonomous Agent — Total Group Dominion';
@@ -48,7 +49,7 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
       try {
         const { data, error } = await supabase
           .from('referral_sub_nodes')
-          .select('id, recruit_code, recruit_name, created_at')
+          .select('id, recruit_code, recruit_name, created_at, verification_status')
           .order('created_at', { ascending: false });
         if (cancelled) return;
         if (error) {
@@ -204,6 +205,8 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
   };
 
   const claimableWholeZp = kickbacks?.claimableWholeZp ?? 0;
+  const verifiedReferralCount = referrals.filter((referral) => referral.verification_status === 'verified').length;
+  const pendingReferralCount = referrals.length - verifiedReferralCount;
   const sourceLabel = (source: string | null) => {
     if (source === 'fragment_accrual' || source === 'legacy_fragment') return 'Fragment mining';
     if (source === 'agent_rental') return 'Paid agent mining';
@@ -218,7 +221,7 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
           <p className="label">Referral uplink</p>
           <h2 className="title mt-1">Recruit operatives</h2>
           <p className="mt-2 font-mono text-[11px] leading-relaxed text-neon-500">
-            Share your referral link to invite new operatives. Only confirmed registrations are counted.
+            Share your referral link to invite new operatives. A recruit becomes verified after unlocking all four Fragments.
           </p>
         </div>
 
@@ -291,7 +294,7 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
                 )}
               </button>
               <p className="font-mono text-[9px] leading-relaxed text-neon-500">
-                Only allocated whole ZP can be claimed. Eligible kickbacks first pass a 24-hour verification hold and are then allocated from the monthly referral budget.
+                Kickbacks begin only after the referred operative unlocks Top, Bottom, Left and Right. Eligible rewards then pass a 24-hour hold and monthly budget allocation.
               </p>
             </>
           )}
@@ -356,10 +359,11 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
       <section className="space-y-3">
         <div className="flex items-end justify-between px-1">
           <div>
-            <p className="label">Confirmed referrals</p>
+            <p className="label">Referral progress</p>
             <h2 className="title mt-1 flex items-center gap-2">
               <Users size={16} /> {loadingReferrals ? 'Loading...' : referrals.length} recruits
             </h2>
+            {!loadingReferrals && !referralError && <p className="mt-1 font-mono text-[9px] text-neon-500">{verifiedReferralCount} verified · {pendingReferralCount} pending</p>}
           </div>
         </div>
 
@@ -378,18 +382,20 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
                     <p className="truncate font-display text-xs font-bold tracking-wide text-neon-300">{referral.recruit_name || 'ZORD operative'}</p>
                     <p className="font-mono text-[10px] uppercase tracking-wider text-neon-600">Joined {new Date(referral.created_at).toLocaleDateString()}</p>
                   </div>
-                  <span className="shrink-0 font-mono text-[10px] text-neon-500">Confirmed</span>
+                  <span className={`shrink-0 rounded-md border px-2 py-1 font-mono text-[9px] uppercase tracking-wider ${referral.verification_status === 'verified' ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300' : 'border-amber-400/30 bg-amber-400/10 text-amber-200'}`}>
+                    {referral.verification_status === 'verified' ? 'Verified' : 'Pending · 4 fragments'}
+                  </span>
                 </li>
               ))}
             </ul>
           )}
           <div className="border-t border-neon/15 px-4 py-3">
             <p className="font-mono text-[10px] uppercase tracking-wider text-neon-500">
-              {loadingReferrals ? 'Referral count pending' : `${referrals.length} verified registrations`}
+              {loadingReferrals ? 'Referral count pending' : `${verifiedReferralCount} verified · ${pendingReferralCount} pending`}
             </p>
           </div>
           <p className="border-t border-neon/15 px-4 py-3 font-mono text-[9px] leading-relaxed text-neon-500">
-            Only server-registered referrals are counted. Reward eligibility and claims are calculated by the secure referral service.
+            Registrations stay pending until all four server-verified Fragment unlocks are complete. Milestones and new referral kickbacks count verified recruits only.
           </p>
         </div>
       </section>
