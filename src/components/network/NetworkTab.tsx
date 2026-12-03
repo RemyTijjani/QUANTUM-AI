@@ -221,7 +221,7 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
           <p className="label">Referral uplink</p>
           <h2 className="title mt-1">Recruit operatives</h2>
           <p className="mt-2 font-mono text-[11px] leading-relaxed text-neon-500">
-            Share your referral link to invite new operatives. A recruit becomes verified after unlocking all four Fragments.
+            Share your referral link to invite new operatives. A recruit is verified ONLY after they unlock ALL 4 Fragments: Top, Bottom, Left and Right. Until all four are unlocked, their status stays Pending.
           </p>
         </div>
 
@@ -294,7 +294,7 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
                 )}
               </button>
               <p className="font-mono text-[9px] leading-relaxed text-neon-500">
-                Kickbacks begin only after the referred operative unlocks Top, Bottom, Left and Right. Eligible rewards then pass a 24-hour hold and monthly budget allocation.
+                The referred user must unlock ALL 4 Fragments (Top, Bottom, Left and Right) before you earn referral kickbacks. No kickbacks are generated while even one Fragment remains locked. Eligible rewards then pass a 24-hour hold and monthly budget allocation.
               </p>
             </>
           )}
@@ -383,7 +383,7 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
                     <p className="font-mono text-[10px] uppercase tracking-wider text-neon-600">Joined {new Date(referral.created_at).toLocaleDateString()}</p>
                   </div>
                   <span className={`shrink-0 rounded-md border px-2 py-1 font-mono text-[9px] uppercase tracking-wider ${referral.verification_status === 'verified' ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300' : 'border-amber-400/30 bg-amber-400/10 text-amber-200'}`}>
-                    {referral.verification_status === 'verified' ? 'Verified' : 'Pending · 4 fragments'}
+                    {referral.verification_status === 'verified' ? 'Verified · 4/4 unlocked' : 'Pending · unlock all 4'}
                   </span>
                 </li>
               ))}
@@ -395,7 +395,7 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
             </p>
           </div>
           <p className="border-t border-neon/15 px-4 py-3 font-mono text-[9px] leading-relaxed text-neon-500">
-            Registrations stay pending until all four server-verified Fragment unlocks are complete. Milestones and new referral kickbacks count verified recruits only.
+            IMPORTANT: Your referred user MUST unlock all 4 Fragments — Top, Bottom, Left and Right — to become Verified. If even 1 Fragment is still locked, the referral remains Pending. Only fully verified recruits count toward milestones and new referral kickbacks.
           </p>
         </div>
       </section>
