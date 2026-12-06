@@ -221,44 +221,49 @@ export default function MysteryBoxPanel({
       const { data: session, error: sessionError } = await supabase.functions.invoke('mystery-box-actions', {
         body: { action: 'begin_mystery_box_ad', requestId },
       });
-      if (sessionError || !session?.success || session.provider !== 'onclicka' ||
-          session.spotId !== 6155605 || typeof session.sessionId !== 'string') {
-        throw new Error(session?.message || sessionError?.message || 'OnClicka could not prepare your rewarded-ad session.');
+      if (sessionError || !session?.success || session.provider !== 'monetag' ||
+          typeof session.sessionId !== 'string' || typeof session.ymid !== 'string') {
+        throw new Error(session?.message || sessionError?.message || 'Monetag could not prepare your rewarded-ad session.');
       }
 
-      const onclickaWindow = window as Window & {
-        initCdTma?: (options: { id: number }) => Promise<() => Promise<unknown>>;
+      const monetagWindow = window as Window & {
+        show_12235928?: (options: { ymid: string; requestVar: string }) => Promise<{
+          reward_event_type?: string;
+          variable2?: string;
+        } | undefined>;
       };
-      if (typeof onclickaWindow.initCdTma !== 'function') {
-        throw new Error('OnClicka is still loading. Please try again in a moment.');
-      }
-      const showOnclickaAd = await onclickaWindow.initCdTma({ id: 6155605 });
-      if (typeof showOnclickaAd !== 'function') {
-        throw new Error('OnClicka could not initialize the rewarded video.');
+      if (typeof monetagWindow.show_12235928 !== 'function') {
+        throw new Error('Monetag is still loading. Please try again in a moment.');
       }
 
-      // SDK completion is only one signal. The server callback is independently
-      // required before the database grants the box and starts the shared cooldown.
-      await showOnclickaAd();
+      // The SDK completion and Monetag's server postback are independent signals.
+      // The database grants the box only after BOTH have been recorded for this ymid.
+      const sdkResult = await monetagWindow.show_12235928({
+        ymid: session.ymid,
+        requestVar: 'mystery_box',
+      });
+      if (sdkResult?.reward_event_type !== 'valued') {
+        throw new Error('Monetag did not confirm a valued ad view. No Mystery Box was granted.');
+      }
 
       let result: unknown = null;
-      for (let attempt = 0; attempt < 12; attempt += 1) {
+      for (let attempt = 0; attempt < 20; attempt += 1) {
         const { data, error } = await supabase.functions.invoke('mystery-box-actions', {
           body: { action: 'confirm_mystery_box_ad', sessionId: session.sessionId },
         });
-        if (error) throw new Error(error.message || 'Could not confirm the OnClicka ad session.');
+        if (error) throw new Error(error.message || 'Could not confirm the Monetag ad session.');
         if (data?.success === true && data?.completed === true) {
           result = data;
           break;
         }
         if (data?.reason && !['pending_verification', 'session_not_pending'].includes(data.reason)) {
-          throw new Error('OnClicka verification could not complete this Mystery Box opening.');
+          throw new Error('Monetag verification could not complete this Mystery Box opening.');
         }
-        if (attempt < 11) await new Promise((resolve) => window.setTimeout(resolve, 1000));
+        if (attempt < 19) await new Promise((resolve) => window.setTimeout(resolve, 1500));
       }
 
       if (!result) {
-        notify('The video finished, but OnClicka has not confirmed the view yet. Your box has not been used. Please refresh in a moment; you can retry if the callback does not arrive.', 'info');
+        notify('Monetag confirmed the ad, but its server postback is still pending. Your box has not been used yet; refresh your inventory shortly.', 'info');
         void loadInventory(true).catch(() => undefined);
         return;
       }
@@ -267,7 +272,7 @@ export default function MysteryBoxPanel({
         throw new Error('The verified Mystery Box response was incomplete. Please refresh your inventory.');
       }
       setLastReward(result);
-      notify('OnClicka verified your rewarded ad. Your Mystery Box reward has been recorded.');
+      notify('Monetag verified your rewarded ad. Your Mystery Box reward has been recorded.');
       await loadInventory(true);
       try {
         await onZpReward();
@@ -275,7 +280,7 @@ export default function MysteryBoxPanel({
         notify('The reward was recorded, but your ZP balance could not refresh. Reopen the Vault or refresh later.', 'error');
       }
     } catch (requestError) {
-      notify(requestError instanceof Error ? requestError.message : 'The OnClicka rewarded ad could not be verified. No box was granted.', 'error');
+      notify(requestError instanceof Error ? requestError.message : 'The Monetag rewarded ad could not be verified. No box was granted.', 'error');
     } finally {
       setRepeatBusy(false);
       setOpeningId(null);
@@ -394,7 +399,7 @@ export default function MysteryBoxPanel({
           ) : (
             <p className="rounded-lg border border-neon/15 bg-black/20 p-3 font-mono text-[9px] text-neon-700">Repeat opening status is loading. Refresh if this message remains.</p>
           )}
-          <p className="font-mono text-[8px] leading-relaxed text-neon-700">Both repeat options share one server-enforced 2-hour cooldown. OnClicka rewards are credited only after its server callback and ZORD SDK completion are both recorded.</p>
+          <p className="font-mono text-[8px] leading-relaxed text-neon-700">Both repeat options share one server-enforced 2-hour cooldown. Monetag rewards are credited only after its valued server postback and SDK completion are both recorded.</p>
         </div>
       </div>
       </div>
