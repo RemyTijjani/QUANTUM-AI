@@ -22,10 +22,14 @@ export interface ReferralKickbackSummary {
 export interface ReferralKickbackClaimResult {
   success: boolean;
   alreadyClaimed?: boolean;
+  processing?: boolean;
   reason?: string;
   claimId?: string;
   claimedZp?: number;
   zpBalance?: number;
+  processedZp?: number;
+  totalZp?: number;
+  processedEntries?: number;
 }
 
 const playerEconomyUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/player-economy`;
@@ -118,12 +122,23 @@ export async function fetchReferralKickbacks(): Promise<ReferralKickbackSummary>
 }
 
 export async function claimReferralKickbacks(): Promise<ReferralKickbackClaimResult> {
-  const result = await authenticatedRequest(referralKickbacksUrl, 'POST', {
-    action: 'claim_referral_kickbacks',
-    idempotencyKey: crypto.randomUUID(),
-  });
-  if (!isRecord(result) || typeof result.success !== 'boolean') {
-    throw new Error('The referral claim service returned an invalid response.');
+  const idempotencyKey = crypto.randomUUID();
+  let result: unknown = null;
+
+  // Each request processes at most four 500-entry database batches.
+  // A retry uses the same active server-side claim even if this client call is interrupted.
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    result = await authenticatedRequest(referralKickbacksUrl, 'POST', {
+      action: 'claim_referral_kickbacks',
+      idempotencyKey,
+    });
+    if (!isRecord(result) || typeof result.success !== 'boolean') {
+      throw new Error('The referral claim service returned an invalid response.');
+    }
+    if (result.success === true || result.processing !== true) {
+      return result as unknown as ReferralKickbackClaimResult;
+    }
   }
-  return result as unknown as ReferralKickbackClaimResult;
+
+  return result as ReferralKickbackClaimResult;
 }
