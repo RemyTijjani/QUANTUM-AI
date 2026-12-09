@@ -221,7 +221,7 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
           <p className="label">Referral uplink</p>
           <h2 className="title mt-1">Recruit operatives</h2>
           <p className="mt-2 font-mono text-[11px] leading-relaxed text-neon-500">
-            Share your referral link to invite new operatives. A recruit is verified ONLY after they unlock ALL 4 Fragments: Top, Bottom, Left and Right. Until all four are unlocked, their status stays Pending.
+            Share your referral link to invite new operatives. A recruit becomes fragment-verified after unlocking ALL 4 Fragments: Top, Bottom, Left and Right. To count toward milestone ZAP, they must ALSO complete every published Telegram social mission and record server-verified mining on 3 different UTC days. The mining days do not need to be consecutive.
           </p>
         </div>
 
@@ -395,7 +395,7 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
             </p>
           </div>
           <p className="border-t border-neon/15 px-4 py-3 font-mono text-[9px] leading-relaxed text-neon-500">
-            IMPORTANT: Your referred user MUST unlock all 4 Fragments — Top, Bottom, Left and Right — to become Verified. If even 1 Fragment is still locked, the referral remains Pending. Only fully verified recruits count toward milestones and new referral kickbacks.
+            IMPORTANT: Your referred user MUST unlock all 4 Fragments — Top, Bottom, Left and Right — to become Verified. If even 1 Fragment is still locked, the referral remains Pending. Milestone ZAP has an additional qualification check: every published Telegram social mission must be completed, all 4 Fragments must be unlocked, and server-verified mining must be recorded on 3 separate UTC dates. Those dates do not need to be consecutive.
           </p>
         </div>
       </section>
