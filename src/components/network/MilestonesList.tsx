@@ -39,11 +39,11 @@ export default function MilestonesList({
                 <div className="bar-fill" style={{ width: `${progress}%` }} />
               </div>
               <p className="mt-1.5 font-mono text-[10px] tabular-nums text-neon-500">
-                {Math.min(referralCount, milestone.threshold)} / {milestone.threshold} verified referrals
+                {Math.min(referralCount, milestone.threshold)} / {milestone.threshold} qualified referrals
               </p>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <p className={`font-mono text-[9px] uppercase tracking-wider ${claimed ? 'text-emerald-300' : reached ? 'text-neon-300' : 'text-neon-600'}`}>
-                  {claimed ? 'Reward claimed' : reached ? 'Milestone reached · ready to claim' : `${remaining} more referrals needed`}
+                  {claimed ? 'Reward claimed' : reached ? 'Milestone reached · ready to claim' : `${remaining} more qualified referrals needed`}
                 </p>
                 {reached && !claimed && (
                   <button
