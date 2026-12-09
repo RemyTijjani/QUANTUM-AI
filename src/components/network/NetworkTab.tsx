@@ -221,7 +221,7 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
           <p className="label">Referral uplink</p>
           <h2 className="title mt-1">Recruit operatives</h2>
           <p className="mt-2 font-mono text-[11px] leading-relaxed text-neon-500">
-            Share your referral link to invite new operatives. A recruit becomes fragment-verified after unlocking ALL 4 Fragments: Top, Bottom, Left and Right. To count toward milestone ZAP, they must ALSO complete every published Telegram social mission and record server-verified mining on 3 different UTC days. The mining days do not need to be consecutive.
+            Invite friends to ZORD and earn rewards.
           </p>
         </div>
 
@@ -245,14 +245,14 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
         <div className="min-w-0 space-y-3 rounded-lg border border-neon/20 bg-black/20 p-3 sm:p-4">
           <div className="flex items-center gap-2">
             <Gift size={15} className="text-neon-300" />
-            <p className="label">Referral kickbacks</p>
+            <p className="label">Referral earnings</p>
           </div>
 
           {loadingKickbacks ? (
-            <p className="font-mono text-[10px] text-neon-500">Loading verified referral rewards...</p>
+            <p className="font-mono text-[10px] text-neon-500">Loading rewards...</p>
           ) : kickbackError || !kickbacks ? (
             <p className="font-mono text-[10px] leading-relaxed text-amber-300">
-              Referral reward totals could not be loaded. Reopen this section or try again shortly.
+              Rewards unavailable. Please try again.
             </p>
           ) : (
             <>
@@ -294,7 +294,7 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
                 )}
               </button>
               <p className="font-mono text-[9px] leading-relaxed text-neon-500">
-                The referred user must unlock ALL 4 Fragments (Top, Bottom, Left and Right) before you earn referral kickbacks. No kickbacks are generated while even one Fragment remains locked. Eligible rewards then pass a 24-hour hold and monthly budget allocation.
+                Earn rewards when your network is active.
               </p>
             </>
           )}
@@ -343,9 +343,9 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
           <h2 className="title mt-1">Milestone progress</h2>
         </div>
         {milestoneLoading ? (
-          <p className="panel px-4 py-5 font-mono text-xs text-neon-500">Loading verified milestone progress...</p>
+          <p className="panel px-4 py-5 font-mono text-xs text-neon-500">Loading milestones...</p>
         ) : milestoneError || !milestoneSummary ? (
-          <p className="panel px-4 py-5 font-mono text-xs text-amber-300">Could not load verified referral milestones. Reopen this section and try again.</p>
+          <p className="panel px-4 py-5 font-mono text-xs text-amber-300">Milestones unavailable. Please try again.</p>
         ) : (
           <MilestonesList
             referralCount={milestoneSummary.referralCount}
@@ -369,11 +369,11 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
 
         <div className="panel min-w-0 overflow-hidden">
           {loadingReferrals ? (
-            <p className="px-5 py-8 text-center font-mono text-xs text-neon-500">Loading confirmed referral records...</p>
+            <p className="px-5 py-8 text-center font-mono text-xs text-neon-500">Loading referrals...</p>
           ) : referralError ? (
-            <p className="px-5 py-8 text-center font-mono text-xs text-amber-300">Could not load verified referrals. Refresh and try again.</p>
+            <p className="px-5 py-8 text-center font-mono text-xs text-amber-300">Could not load referrals. Please try again.</p>
           ) : referrals.length === 0 ? (
-            <p className="px-5 py-8 text-center font-mono text-xs leading-relaxed text-neon-500">No confirmed recruits yet. Share your referral link to invite operatives.</p>
+            <p className="px-5 py-8 text-center font-mono text-xs leading-relaxed text-neon-500">No referrals yet. Share your link to invite friends.</p>
           ) : (
             <ul className="divide-y divide-neon/10">
               {referrals.map((referral) => (
@@ -383,7 +383,7 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
                     <p className="font-mono text-[10px] uppercase tracking-wider text-neon-600">Joined {new Date(referral.created_at).toLocaleDateString()}</p>
                   </div>
                   <span className={`shrink-0 rounded-md border px-2 py-1 font-mono text-[9px] uppercase tracking-wider ${referral.verification_status === 'verified' ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300' : 'border-amber-400/30 bg-amber-400/10 text-amber-200'}`}>
-                    {referral.verification_status === 'verified' ? 'Verified · 4/4 unlocked' : 'Pending · unlock all 4'}
+                    {referral.verification_status === 'verified' ? 'Verified' : 'Pending'}
                   </span>
                 </li>
               ))}
@@ -395,7 +395,7 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
             </p>
           </div>
           <p className="border-t border-neon/15 px-4 py-3 font-mono text-[9px] leading-relaxed text-neon-500">
-            IMPORTANT: Your referred user MUST unlock all 4 Fragments — Top, Bottom, Left and Right — to become Verified. If even 1 Fragment is still locked, the referral remains Pending. Milestone ZAP has an additional qualification check: every published Telegram social mission must be completed, all 4 Fragments must be unlocked, and server-verified mining must be recorded on 3 separate UTC dates. Those dates do not need to be consecutive.
+            
           </p>
         </div>
       </section>
