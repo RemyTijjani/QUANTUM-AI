@@ -10,6 +10,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const BATCHES_PER_REQUEST = 4;
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -72,17 +73,23 @@ Deno.serve(async (req: Request) => {
       return json({ error: "A valid claim request ID is required." }, 400);
     }
 
-    const { data, error } = await admin.rpc("claim_player_referral_kickbacks", {
-      p_player_id: player.id,
-      p_idempotency_key: idempotencyKey,
-    });
-    if (error) {
-      console.error("Referral kickback claim failed:", error);
-      return json({ error: "Could not claim referral kickbacks." }, 409);
+    let data: Record<string, unknown> | null = null;
+    for (let batch = 0; batch < BATCHES_PER_REQUEST; batch += 1) {
+      const result = await admin.rpc("claim_player_referral_kickbacks", {
+        p_player_id: player.id,
+        p_idempotency_key: idempotencyKey,
+      });
+      if (result.error) {
+        console.error("Referral kickback claim batch failed:", result.error);
+        return json({ error: "Could not claim referral kickbacks. Your claim can be resumed safely." }, 409);
+      }
+      data = result.data as Record<string, unknown>;
+      if (!data || data.success === true || data.processing !== true) break;
     }
-    return json(data);
+
+    return json(data ?? { success: false, reason: "claim_not_started" });
   } catch (error) {
     console.error("Referral kickback request failed:", error);
-    return json({ error: "Could not claim referral kickbacks." }, 500);
+    return json({ error: "Could not claim referral kickbacks. Please retry to resume safely." }, 500);
   }
 });
