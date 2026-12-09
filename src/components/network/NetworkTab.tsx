@@ -166,6 +166,11 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
     setClaiming(true);
     try {
       const result = await claimReferralKickbacks();
+      if (!result.success && result.processing) {
+        await refreshKickbacks();
+        notify('Referral claim is still processing. Tap Claim again to resume safely.', 'error');
+        return;
+      }
       if (!result.success) {
         await refreshKickbacks();
         notify(
