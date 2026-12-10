@@ -162,7 +162,7 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
   };
 
   const handleClaim = async () => {
-    if (claiming || !kickbacks || kickbacks.claimableWholeZp < 1) return;
+    if (claiming || !kickbacks || kickbacks.claimableZp <= 0) return;
     setClaiming(true);
     try {
       const result = await claimReferralKickbacks();
@@ -289,13 +289,13 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
               <button
                 type="button"
                 onClick={handleClaim}
-                disabled={claiming || claimableWholeZp < 1}
+                disabled={claiming || (kickbacks.claimableZp <= 0)}
                 className="btn-cyan flex min-h-11 w-full items-center justify-center gap-2 px-3 text-center disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {claiming ? (
                   <>Claiming referral ZP...</>
                 ) : (
-                  <><CheckCircle2 size={14} /> Claim {formatZp(claimableWholeZp)} ZP</>
+                  <><CheckCircle2 size={14} /> {claimableWholeZp >= 1 ? `Claim ${formatZp(claimableWholeZp)} ZP` : 'Resume claim'}</>
                 )}
               </button>
               <p className="font-mono text-[9px] leading-relaxed text-neon-500">
