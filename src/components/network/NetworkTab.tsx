@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ChevronDown, Clock3, Coins, Copy, Gift, History, Share2, Users } from 'lucide-react';
+import { Copy, Share2, Users } from 'lucide-react';
 import { buildReferralLink } from '@/lib/referral';
 import { openTelegramLink } from '@/lib/telegram';
 import { supabase } from '@/lib/supabase';
-import { claimReferralKickbacks, fetchReferralKickbacks } from '@/lib/economy/referralKickbacks';
-import type { ReferralKickbackSummary } from '@/lib/economy/referralKickbacks';
-import { formatZp } from '@/lib/format';
 import type { GameState } from '@/lib/game/state';
 import type { Notify } from '@/hooks/useToast';
 import MilestonesList from '@/components/network/MilestonesList';
@@ -33,10 +30,6 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
   const [referrals, setReferrals] = useState<VerifiedReferral[]>([]);
   const [loadingReferrals, setLoadingReferrals] = useState(true);
   const [referralError, setReferralError] = useState(false);
-  const [kickbacks, setKickbacks] = useState<ReferralKickbackSummary | null>(null);
-  const [loadingKickbacks, setLoadingKickbacks] = useState(true);
-  const [kickbackError, setKickbackError] = useState(false);
-  const [claiming, setClaiming] = useState(false);
   const [milestoneSummary, setMilestoneSummary] = useState<ReferralMilestoneSummary | null>(null);
   const [milestoneLoading, setMilestoneLoading] = useState(true);
   const [milestoneError, setMilestoneError] = useState(false);
@@ -68,26 +61,6 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
       }
     };
     void loadReferrals();
-    return () => { cancelled = true; };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    const loadKickbacks = async () => {
-      setLoadingKickbacks(true);
-      try {
-        const summary = await fetchReferralKickbacks();
-        if (cancelled) return;
-        setKickbacks(summary);
-        setKickbackError(false);
-      } catch {
-        if (cancelled) return;
-        setKickbackError(true);
-      } finally {
-        if (!cancelled) setLoadingKickbacks(false);
-      }
-    };
-    void loadKickbacks();
     return () => { cancelled = true; };
   }, []);
 
@@ -155,70 +128,8 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
     openTelegramLink(url);
   };
 
-  const refreshKickbacks = async () => {
-    const summary = await fetchReferralKickbacks();
-    setKickbacks(summary);
-    setKickbackError(false);
-  };
-
-  const handleClaim = async () => {
-    if (claiming || !kickbacks || kickbacks.claimableZp <= 0) return;
-    setClaiming(true);
-    try {
-      const result = await claimReferralKickbacks();
-      if (!result.success && result.processing) {
-        await refreshKickbacks();
-        notify('Referral claim is still processing. Tap Claim again to resume safely.', 'error');
-        return;
-      }
-      if (!result.success) {
-        await refreshKickbacks();
-        notify(
-          result.reason === 'no_whole_zp_available'
-            ? 'There is no whole ZP available to claim yet.'
-            : 'No referral kickback is currently available to claim.',
-          'error',
-        );
-        return;
-      }
-      await refreshKickbacks();
-      let balanceRefreshFailed = false;
-      try {
-        await onRefreshVerifiedEconomy?.();
-      } catch {
-        balanceRefreshFailed = true;
-      }
-      notify(balanceRefreshFailed
-        ? `${formatZp(result.claimedZp ?? 0)} ZP claimed. Your balance could not refresh; reopen the Vault or refresh later.`
-        : `${formatZp(result.claimedZp ?? 0)} ZP referral kickback claimed successfully`,
-        balanceRefreshFailed ? 'error' : 'success');
-    } catch (error) {
-      notify(error instanceof Error ? error.message : 'Could not claim referral kickbacks.', 'error');
-      try {
-        await refreshKickbacks();
-      } catch {
-        setKickbackError(true);
-      }
-      try {
-        await onRefreshVerifiedEconomy?.();
-      } catch {
-        // The referral summary remains authoritative; a later balance refresh can recover.
-      }
-    } finally {
-      setClaiming(false);
-    }
-  };
-
-  const claimableWholeZp = kickbacks?.claimableWholeZp ?? 0;
   const verifiedReferralCount = referrals.filter((referral) => referral.verification_status === 'verified').length;
   const pendingReferralCount = referrals.length - verifiedReferralCount;
-  const sourceLabel = (source: string | null) => {
-    if (source === 'fragment_accrual' || source === 'legacy_fragment') return 'Fragment mining';
-    if (source === 'agent_rental') return 'Paid agent mining';
-    if (source === 'temporary_agent') return 'Free Alpha Miner';
-    return null;
-  };
-
   return (
     <div className="min-w-0 space-y-5 pb-3 sm:space-y-6 sm:pb-2">
       <section className="panel min-w-0 space-y-4 p-4 sm:p-5">
@@ -247,100 +158,19 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
           </button>
         </div>
 
-        <div className="min-w-0 space-y-3 rounded-lg border border-neon/20 bg-black/20 p-3 sm:p-4">
+        <div className="min-w-0 space-y-2 rounded-lg border border-neon/20 bg-black/20 p-3 sm:p-4">
           <div className="flex items-center gap-2">
             <Gift size={15} className="text-neon-300" />
-            <p className="label">Referral earnings</p>
+            <p className="label">New referral rewards</p>
           </div>
-
-          {loadingKickbacks ? (
-            <p className="font-mono text-[10px] text-neon-500">Loading rewards...</p>
-          ) : kickbackError || !kickbacks ? (
-            <p className="font-mono text-[10px] leading-relaxed text-amber-300">
-              Rewards unavailable. Please try again.
-            </p>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                <div className="min-w-0 rounded-lg border border-neon/15 bg-black/30 p-2.5 sm:p-3">
-                  <div className="flex items-center gap-1.5 text-neon-500">
-                    <Clock3 size={12} />
-                    <span className="font-mono text-[9px] uppercase tracking-wider">Pending</span>
-                  </div>
-                  <p className="mt-1 font-display text-lg font-bold text-neon-300">{formatZp(kickbacks.pendingZp)} <span className="text-[10px]">ZP</span></p>
-                </div>
-                <div className="min-w-0 rounded-lg border border-neon/25 bg-neon/5 p-2.5 sm:p-3">
-                  <div className="flex items-center gap-1.5 text-neon-400">
-                    <Coins size={12} />
-                    <span className="font-mono text-[9px] uppercase tracking-wider">Claimable</span>
-                  </div>
-                  <p className="mt-1 font-display text-lg font-bold text-neon-200">{formatZp(kickbacks.claimableZp)} <span className="text-[10px]">ZP</span></p>
-                </div>
-                <div className="rounded-lg border border-neon/15 bg-black/30 p-3">
-                  <span className="font-mono text-[9px] uppercase tracking-wider text-neon-500">Lifetime earned</span>
-                  <p className="mt-1 font-display text-base font-bold text-neon-300">{formatZp(kickbacks.lifetimeEarnedZp)} <span className="text-[10px]">ZP</span></p>
-                </div>
-                <div className="rounded-lg border border-neon/15 bg-black/30 p-3">
-                  <span className="font-mono text-[9px] uppercase tracking-wider text-neon-500">Already claimed</span>
-                  <p className="mt-1 font-display text-base font-bold text-neon-300">{formatZp(kickbacks.lifetimeClaimedZp)} <span className="text-[10px]">ZP</span></p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleClaim}
-                disabled={claiming || (kickbacks.claimableZp <= 0)}
-                className="btn-cyan flex min-h-11 w-full items-center justify-center gap-2 px-3 text-center disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                {claiming ? (
-                  <>Claiming referral ZP...</>
-                ) : (
-                  <><CheckCircle2 size={14} /> {claimableWholeZp >= 1 ? `Claim ${formatZp(claimableWholeZp)} ZP` : 'Resume claim'}</>
-                )}
-              </button>
-              <p className="font-mono text-[9px] leading-relaxed text-neon-500">
-                Earn rewards when your network is active.
-              </p>
-            </>
-          )}
+          <p className="font-mono text-[10px] leading-relaxed text-neon-400">
+            Every qualified invite from #25 earns 1 ZAP. From invite #101 onward, each qualified invite earns 6 ZAP.
+          </p>
+          <p className="font-mono text-[10px] leading-relaxed text-neon-500">
+            Milestone bonuses are additional: 25 invites +50 ZAP, 50 +100 ZAP, 75 +200 ZAP, and 100 +500 ZAP.
+          </p>
         </div>
       </section>
-
-      {kickbacks && kickbacks.recentActivity.length > 0 && (
-        <section className="panel min-w-0 overflow-hidden">
-          <details className="group">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3.5 [&::-webkit-details-marker]:hidden sm:px-4">
-              <span className="flex min-w-0 items-center gap-2">
-                <History size={14} className="shrink-0 text-neon-400" />
-                <span className="min-w-0">
-                  <span className="block label">Referral reward history</span>
-                  <span className="mt-1 block font-display text-sm font-bold text-neon-300">Recent activity</span>
-                  <span className="mt-0.5 block font-mono text-[9px] text-neon-600">{kickbacks.recentActivity.length} reward records</span>
-                </span>
-              </span>
-              <ChevronDown size={16} className="shrink-0 text-neon-400 transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="divide-y divide-neon/10 border-t border-neon/10">
-              {kickbacks.recentActivity.map((activity) => (
-                <div key={activity.id} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-3 sm:px-4">
-                  <div className="min-w-0">
-                    <p className="font-display text-xs font-bold text-neon-300">
-                      {activity.eventType.replace(/_/g, ' ')}
-                      {activity.referralLevel ? ` · Level ${activity.referralLevel}` : ''}
-                      {sourceLabel(activity.sourceEventType) ? ` · ${sourceLabel(activity.sourceEventType)}` : ''}
-                    </p>
-                    <p className="mt-1 font-mono text-[9px] text-neon-600">
-                      {new Date(activity.createdAt).toLocaleString()}
-                      {activity.status ? ` · ${activity.status}` : ''}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-mono text-xs tabular-nums text-neon-300">{formatZp(activity.amount)} ZP</span>
-                </div>
-              ))}
-            </div>
-          </details>
-        </section>
-      )}
 
       <section className="space-y-3">
         <div className="px-1">
