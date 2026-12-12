@@ -113,6 +113,15 @@ export default function ZordPreloader({ children }: { children: ReactNode }) {
           <p className="mt-3 text-[10px] uppercase tracking-[0.24em] text-neon-700">
             {phase === 'flashing' ? 'Core synchronized' : 'Bringing the ecosystem online'}
           </p>
+
+          <div className="mt-5 w-full rounded-lg border border-amber-400/25 bg-amber-400/[0.06] px-4 py-3 text-center">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300">
+              System maintenance in progress
+            </p>
+            <p className="mt-1.5 font-mono text-[10px] leading-relaxed text-amber-100/65">
+              We’re optimizing ZORD’s database and services to improve stability. Some features may be temporarily unavailable.
+            </p>
+          </div>
         </div>
       </div>
     </>
