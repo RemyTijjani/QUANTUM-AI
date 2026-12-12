@@ -55,7 +55,7 @@ function normalizeSummary(raw: Record<string, unknown>): ReferralMilestoneSummar
       claimedAt: typeof value.claimedAt === 'string' ? value.claimedAt : null,
     }];
   });
-  if (milestones.length !== 3) throw new Error('The referral milestone service returned incomplete data.');
+  if (milestones.length !== 4) throw new Error('The referral milestone service returned incomplete data.');
   return { referralCount: raw.referralCount, milestones };
 }
 
