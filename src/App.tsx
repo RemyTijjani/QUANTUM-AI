@@ -154,10 +154,12 @@ function GameApp({
   const [activeAgentRentals, setActiveAgentRentals] = useState<VerifiedAgentRental[]>([]);
   const [fragmentMiningEnabled, setFragmentMiningEnabled] = useState(true);
   const [fragmentMiningRateMultiplier, setFragmentMiningRateMultiplier] = useState(1);
+  const [backendUnavailable, setBackendUnavailable] = useState(false);
 
   const refreshVerifiedBalance = useCallback(async () => {
     try {
       const economy = await fetchVerifiedEconomy();
+      setBackendUnavailable(false);
       setVerifiedZpBalance(economy.verifiedZpBalance);
       setVerifiedZpLifetime(economy.verifiedLifetimeZp);
       setPendingFragmentZp(economy.pendingFragmentZp);
@@ -181,6 +183,7 @@ function GameApp({
       }
     } catch (error) {
       console.error('Verified ZP balance load failed:', error);
+      setBackendUnavailable(true);
       setVerifiedZpBalance(null);
       setVerifiedZpLifetime(null);
       setPendingFragmentZp(0);
@@ -533,6 +536,12 @@ function GameApp({
         onOpenProfile={() => setOverlay('profile')}
         onOpenLeaderboard={() => setOverlay('leaderboard')}
       />
+
+      {backendUnavailable && (
+        <div role="status" aria-live="polite" className="mx-4 mt-2 rounded-md border border-amber-400/25 bg-amber-400/[0.06] px-3 py-2 text-center font-mono text-[9px] uppercase tracking-[0.12em] text-amber-200/80">
+          Live services are temporarily unavailable. Your dashboard is open; balances and rewards will refresh when the connection recovers.
+        </div>
+      )}
 
       <main className="no-scrollbar relative flex-1 overflow-y-auto px-4 pt-4">
         <PlayerAnnouncements />
