@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Copy, Share2, Users } from 'lucide-react';
+import { Copy, Gift, Share2, Users } from 'lucide-react';
 import { buildReferralLink } from '@/lib/referral';
 import { openTelegramLink } from '@/lib/telegram';
 import { supabase } from '@/lib/supabase';
