@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
     if (body.action !== "claim_milestone" ||
         typeof body.threshold !== "number" ||
         !Number.isSafeInteger(body.threshold) ||
-        ![3, 10, 25].includes(body.threshold)) {
+        ![25, 50, 75, 100].includes(body.threshold)) {
       return json({ error: "Select a valid referral milestone." }, 400);
     }
 
