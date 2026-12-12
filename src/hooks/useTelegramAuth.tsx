@@ -12,7 +12,20 @@ import type { AuthState, AuthPlayer } from '@/lib/auth';
 const REFERRER_KEY = 'zord-referrer-code';
 const AUTH_KEY = 'zord-auth-player';
 const LAST_TG_ID_KEY = 'zord_last_telegram_id';
-const AUTH_TIMEOUT_MS = 20000;
+const AUTH_TIMEOUT_MS = 30000;
+const AUTH_MAX_ATTEMPTS = 3;
+
+function isRetryableAuthError(error: unknown): boolean {
+  if (error instanceof TypeError) return true;
+  if (!(error instanceof Error)) return false;
+  if (error.name === 'AbortError' || error.name === 'NetworkError') return true;
+  const status = (error as Error & { status?: number }).status;
+  return status === 408 || status === 429 || (typeof status === 'number' && status >= 500);
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
 const GUEST_OWNER_ID = 'guest';
 
 async function authenticateWithBackend(
@@ -35,6 +48,7 @@ async function authenticateWithBackend(
   );
 
   let response: Response;
+  let data: Record<string, unknown>;
 
   try {
     response = await fetch(functionUrl, {
@@ -47,16 +61,22 @@ async function authenticateWithBackend(
       body: JSON.stringify({ initData, referrerCode }),
       signal: controller.signal,
     });
+
+    // Keep the timeout active while reading the response body too. On slow
+    // connections, headers can arrive before the JSON body has finished.
+    data = await response.json().catch(() => ({}));
   } finally {
     window.clearTimeout(timer);
   }
 
-  const data = await response.json().catch(() => ({}));
-
   if (!response.ok) {
-    throw new Error(
-      data.error || `Telegram authentication failed (${response.status}).`,
-    );
+    const error = new Error(
+      typeof data.error === 'string'
+        ? data.error
+        : `Telegram authentication failed (${response.status}).`,
+    ) as Error & { status?: number };
+    error.status = response.status;
+    throw error;
   }
 
   const hasTokenHash =
@@ -156,18 +176,34 @@ async function authenticate(): Promise<
   }
 
   try {
-    const player = await authenticateWithBackend(
-      initData,
-      referrerCode,
-    );
+    let lastError: unknown;
 
-    return { player };
+    // Retry only transient network/server failures. Authentication errors
+    // such as an invalid Telegram signature are never retried or bypassed.
+    for (let attempt = 0; attempt < AUTH_MAX_ATTEMPTS; attempt += 1) {
+      try {
+        const player = await authenticateWithBackend(
+          initData,
+          referrerCode,
+        );
+        return { player };
+      } catch (err) {
+        lastError = err;
+        if (!isRetryableAuthError(err) || attempt === AUTH_MAX_ATTEMPTS - 1) {
+          throw err;
+        }
+        await wait(800 * (2 ** attempt));
+      }
+    }
+
+    throw lastError;
   } catch (err) {
     console.error('Telegram authentication failed:', err);
 
     return {
-      error:
-        err instanceof Error
+      error: isRetryableAuthError(err)
+        ? 'Connection is unstable. ZORD could not reach its authentication server after several attempts. Check your internet connection and tap Retry.'
+        : err instanceof Error
           ? err.message
           : 'Could not register your account with ZORD servers.',
     };
