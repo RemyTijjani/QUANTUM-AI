@@ -13,7 +13,10 @@ const REFERRER_KEY = 'zord-referrer-code';
 const AUTH_KEY = 'zord-auth-player';
 const LAST_TG_ID_KEY = 'zord_last_telegram_id';
 const AUTH_TIMEOUT_MS = 30000;
-const AUTH_MAX_ATTEMPTS = 3;
+// Do not automatically replay Telegram auth requests: an aborted browser
+// request can still be running at the Edge Function and duplicate retries
+// multiply load on an already busy production Auth/DB service.
+const AUTH_MAX_ATTEMPTS = 1;
 
 function isRetryableAuthError(error: unknown): boolean {
   if (error instanceof TypeError) return true;
@@ -202,7 +205,9 @@ async function authenticate(): Promise<
 
     return {
       error: isRetryableAuthError(err)
-        ? 'Connection is unstable. ZORD could not reach its authentication server after several attempts. Check your internet connection and tap Retry.'
+        ? err instanceof Error && err.name === 'AbortError'
+        ? 'ZORD authentication timed out. The server is taking too long to respond. Wait briefly, then reopen the Mini App.'
+        : 'Connection to ZORD authentication failed. Check your internet connection, then reopen the Mini App.'
         : err instanceof Error
           ? err.message
           : 'Could not register your account with ZORD servers.',
