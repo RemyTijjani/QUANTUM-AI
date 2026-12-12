@@ -152,6 +152,35 @@ async function validateInitData(
   }
 }
 
+async function withTransientRetry<T>(
+  operation: () => Promise<T>,
+  label: string,
+  attempts = 1,
+): Promise<T> {
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const result = await operation();
+      const error = (result as { error?: { status?: number; message?: string } })?.error;
+      const status = error?.status ?? 0;
+      const retryable = !error || status === 408 || status === 429 || status >= 500;
+
+      if (!error || !retryable || attempt === attempts) return result;
+      console.warn(`${label} transient failure; retrying`, { attempt, status });
+      lastError = error;
+    } catch (error) {
+      lastError = error;
+      if (attempt === attempts) throw error;
+      console.warn(`${label} request failed; retrying`, { attempt });
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+  }
+
+  throw lastError;
+}
+
 function makeReferralCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   const random = new Uint8Array(6);
@@ -256,11 +285,14 @@ Deno.serve(async (req: Request) => {
     const {
       data: existing,
       error: lookupError,
-    } = await admin
-      .from("players")
-      .select("id, referral_code, entity_number")
-      .eq("telegram_id", telegramId)
-      .maybeSingle();
+    } = await withTransientRetry(
+      () => admin
+        .from("players")
+        .select("id, referral_code, entity_number, username, first_name")
+        .eq("telegram_id", telegramId)
+        .maybeSingle(),
+      "Player lookup",
+    );
 
     if (lookupError) {
       console.error("Player lookup failed:", lookupError);
@@ -322,13 +354,15 @@ Deno.serve(async (req: Request) => {
         referralCode = repairedCode;
       }
 
-      const { error: updateError } = await admin
-        .from("players")
-        .update({ username, first_name: firstName })
-        .eq("id", existing.id);
+      if (existing.username !== username || existing.first_name !== firstName) {
+        const { error: updateError } = await admin
+          .from("players")
+          .update({ username, first_name: firstName })
+          .eq("id", existing.id);
 
-      if (updateError) {
-        console.error("Player update failed:", { code: updateError.code });
+        if (updateError) {
+          console.error("Player update failed:", { code: updateError.code });
+        }
       }
     } else {
       // Create a random, undisclosed password. Telegram sign-in uses a
@@ -426,7 +460,10 @@ Deno.serve(async (req: Request) => {
     // Migrate legacy deterministic-password accounts once. After migration,
     // the Auth password is random and never returned to the browser.
     const { data: authUserResult, error: authUserError } =
-      await admin.auth.admin.getUserById(authUserId);
+      await withTransientRetry(
+        () => admin.auth.admin.getUserById(authUserId),
+        "Auth identity lookup",
+      );
 
     if (authUserError || !authUserResult.user) {
       console.error("Auth user lookup failed:", authUserError);
@@ -455,10 +492,13 @@ Deno.serve(async (req: Request) => {
 
     // Supabase generates a one-time token hash; it does not send an email.
     const { data: magicLink, error: magicLinkError } =
-      await admin.auth.admin.generateLink({
-        type: "magiclink",
-        email,
-      });
+      await withTransientRetry(
+        () => admin.auth.admin.generateLink({
+          type: "magiclink",
+          email,
+        }),
+        "Magic-link generation",
+      );
 
     const tokenHash = magicLink?.properties?.hashed_token;
     if (magicLinkError || typeof tokenHash !== "string" || !tokenHash) {
