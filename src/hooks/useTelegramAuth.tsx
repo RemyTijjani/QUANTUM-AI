@@ -304,6 +304,33 @@ export function AuthProvider({
 
         if (cancelled) return;
 
+        // Reuse only this Telegram account's previously verified Supabase session.
+        // This lets the dashboard open during a temporary auth-function outage,
+        // while Supabase still validates every protected request server-side.
+        const cachedPlayer = loadStoredPlayer();
+        if (
+          cachedPlayer &&
+          cachedPlayer.telegramId === Number(currentTgId) &&
+          typeof cachedPlayer.playerId === 'string' &&
+          cachedPlayer.playerId.length > 0
+        ) {
+          try {
+            const { data: { session } } = await supabase.auth.getSession();
+            const sessionIsCurrent =
+              Boolean(session) &&
+              session.user.id === cachedPlayer.playerId &&
+              typeof session.expires_at === 'number' &&
+              session.expires_at > Date.now() / 1000 + 60;
+
+            if (sessionIsCurrent) {
+              setAuth({ status: 'authenticated', player: cachedPlayer });
+              return;
+            }
+          } catch (sessionError) {
+            console.warn('Cached ZORD session could not be restored:', sessionError);
+          }
+        }
+
         const result = await authenticate();
 
         if (cancelled) return;
