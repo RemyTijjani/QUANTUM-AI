@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Copy, Gift, Share2, Users } from 'lucide-react';
+import { Copy, Share2, Users } from 'lucide-react';
 import { buildReferralLink } from '@/lib/referral';
 import { openTelegramLink } from '@/lib/telegram';
 import { supabase } from '@/lib/supabase';
@@ -158,18 +158,6 @@ export default function NetworkTab({ state, notify, onRefreshVerifiedEconomy }: 
           </button>
         </div>
 
-        <div className="min-w-0 space-y-2 rounded-lg border border-neon/20 bg-black/20 p-3 sm:p-4">
-          <div className="flex items-center gap-2">
-            <Gift size={15} className="text-neon-300" />
-            <p className="label">New referral rewards</p>
-          </div>
-          <p className="font-mono text-[10px] leading-relaxed text-neon-400">
-            Every qualified invite from #25 earns 1 ZAP. From invite #101 onward, each qualified invite earns 6 ZAP.
-          </p>
-          <p className="font-mono text-[10px] leading-relaxed text-neon-500">
-            Milestone bonuses are additional: 25 invites +50 ZAP, 50 +100 ZAP, 75 +200 ZAP, and 100 +500 ZAP.
-          </p>
-        </div>
       </section>
 
       <section className="space-y-3">
