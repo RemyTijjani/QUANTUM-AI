@@ -109,7 +109,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: economy, error: economyError } = await admin
       .from("player_economy")
-      .select("zp_balance, lifetime_zp, pending_kickback, updated_at")
+      .select("zp_balance, lifetime_zp, updated_at")
       .eq("player_id", player.id)
       .maybeSingle();
     if (economyError) {
@@ -138,20 +138,12 @@ Deno.serve(async (req: Request) => {
       createdAt: row.created_at,
     }));
 
-    const { data: referralKickbacks, error: referralKickbacksError } = await admin.rpc(
-      "get_player_referral_kickbacks", { p_player_id: player.id },
-    );
-    if (referralKickbacksError) {
-      console.error("Referral kickback summary lookup failed:", referralKickbacksError);
-      return json({ error: "Could not load your referral kickbacks." }, 500);
-    }
-
     return json({
       success: true,
-      referralKickbacks,
+      referralKickbacks: null,
       verifiedZpBalance: Number(economy?.zp_balance ?? 0),
       verifiedLifetimeZp: Number(economy?.lifetime_zp ?? 0),
-      pendingKickback: Number(economy?.pending_kickback ?? 0),
+      pendingKickback: 0,
       pendingFragmentZp,
       nextFragmentReleaseAt,
       activeAgentRentals,
