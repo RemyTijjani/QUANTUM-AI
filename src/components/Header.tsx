@@ -8,8 +8,10 @@ interface HeaderProps {
 }
 
 export default function Header({ verifiedZpBalance, onOpenProfile, onOpenLeaderboard }: HeaderProps) {
+  const christmasSeason = (() => { const now = new Date(); return now.getUTCMonth() === 11 || (now.getUTCMonth() === 0 && now.getUTCDate() <= 2); })();
+
   return (
-    <header className="relative z-20 flex items-center justify-between gap-3 border-b border-neon/20 bg-obsidian/90 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] backdrop-blur">
+    <header className={`relative z-20 ${christmasSeason ? "zord-holiday-header" : ""} flex items-center justify-between gap-3 border-b border-neon/20 bg-obsidian/90 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] backdrop-blur">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
@@ -20,8 +22,9 @@ export default function Header({ verifiedZpBalance, onOpenProfile, onOpenLeaderb
           <User size={20} />
         </button>
         <div className="min-w-0">
-          <h1 className="title glow-text leading-none">ZORD</h1>
+          <h1 className="title glow-text leading-none zord-holiday-mark">ZORD{christmasSeason && <span className="zord-santa-hat" aria-hidden="true" />}</h1>
           <p className="mt-1 text-[9px] font-mono uppercase tracking-wider text-neon-600">Autonomous Intellect. Total Group Dominion.</p>
+          {christmasSeason && <p className="zord-holiday-greeting">✦ Happy Holidays from ZORD ✦</p>}
         </div>
       </div>
 
