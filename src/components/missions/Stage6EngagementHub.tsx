@@ -249,7 +249,7 @@ function DailyStreakScreen({ onZpReward, notify }: { onZpReward: () => Promise<v
           {Array.from({ length: 30 }, (_, index) => index + 1).map((day) => {
             const completed = day <= currentDay;
             const isNext = day === nextDay && !claimedToday;
-            const dayReward = day <= 7 ? `${day * 100} ZP` : 'Random';
+            const dayReward = day <= 7 ? `${day * 100} ZP` : '1–10 ZAP';
             return (
               <div
                 key={day}
@@ -288,7 +288,7 @@ function DailyStreakScreen({ onZpReward, notify }: { onZpReward: () => Promise<v
       </div>
       <div className="panel space-y-2 p-4">
         <p className="label">Days 8–30 reward pool</p>
-        <p className="font-mono text-[9px] leading-relaxed text-neon-500">35%: 10–20 ZAP · 34%: 2× Fragment Mining boost · 30%: Mystery Box (80% Standard / 20% Premium) · 1%: Free Agent 1 for 24 hours after activation.</p>
+        <p className="font-mono text-[9px] leading-relaxed text-neon-500">Every consecutive claim from Day 8 through Day 30 awards a random 1–10 whole ZAP. Each reward is selected and credited by the server once per UTC day.</p>
       </div>
     </section>
   );
