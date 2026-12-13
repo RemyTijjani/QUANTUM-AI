@@ -12,6 +12,11 @@ const BOOT_LINES = [
 const EXIT_DURATION_MS = 650;
 const LINE_INTERVAL_MS = 850;
 
+function isChristmasSeason() {
+  const now = new Date();
+  return now.getUTCMonth() === 11 || (now.getUTCMonth() === 0 && now.getUTCDate() <= 2);
+}
+
 type Phase = 'booting' | 'flashing' | 'exiting' | 'done';
 
 export default function ZordPreloader({ children }: { children: ReactNode }) {
@@ -60,9 +65,10 @@ export default function ZordPreloader({ children }: { children: ReactNode }) {
         <div className="crt-overlay" aria-hidden />
 
         <div className="zord-boot-grid" aria-hidden />
+        {isChristmasSeason() && <div className="zord-holiday-snow" aria-hidden="true" />}
         <div className="relative z-[1] flex w-full max-w-sm flex-col items-center px-7 text-center">
           <div className="zord-wordmark-wrap">
-            <div className="zord-wordmark">ZORD</div>
+            <div className="zord-wordmark zord-holiday-mark">ZORD{isChristmasSeason() && <span className="zord-santa-hat" aria-hidden="true" />}</div>
             <div className="zord-operative">
               {operativeName ? `OPERATIVE ${operativeName}` : 'AUTONOMOUS INTELLIGENCE NETWORK'}
             </div>
