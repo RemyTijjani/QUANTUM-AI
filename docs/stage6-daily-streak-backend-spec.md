@@ -174,3 +174,17 @@ The `gameplay-actions` Edge Function source exposes `get_daily_streak_state` and
 
 ### Runtime integration update — 2026-11-17
 The free Agent 1 entitlement is displayed as Free Alpha Miner in the player UI and maps to the configured Alpha Miner rate of 0.1 ZP/second. Preview migration 20261117194303_accrue_free_alpha_miner_reward_zp.sql now accrues that entitlement into verified ZP through a separate private, idempotent accrual ledger. It remains separate from paid rental records. A controlled test entitlement is still required before Stage 6 can be signed off.
+
+
+## Production reward update — 2026-12-13
+
+This production rule supersedes the earlier Days 8–30 mixed reward pool and 10–20 ZAP proposal above:
+
+- Days 1–7 remain unchanged: 100, 200, 300, 400, 500, 600, and 700 ZP respectively.
+- Every successful consecutive daily claim on Days 8–30 awards a uniformly random whole-number amount from 1 through 10 ZAP.
+- No boost, Mystery Box, or temporary Agent 1 outcomes are drawn by the Daily Streak claim from Day 8 onward.
+- The draw uses server-side cryptographic randomness with rejection sampling to avoid modulo bias.
+- Claim, ZAP wallet update, ZAP ledger entry, and streak-state update are committed atomically.
+- Existing per-player UTC-day uniqueness and service-role-only RPC permissions remain in force.
+- Production database migration: `daily_streak_days_8_to_30_random_zap_1_to_10`.
+- Production UI commit: `64f647d3a82f2ddd428d8868ee758ee036db246f`.
