@@ -11,7 +11,7 @@ export default function Header({ verifiedZpBalance, onOpenProfile, onOpenLeaderb
   const christmasSeason = (() => { const now = new Date(); return now.getUTCMonth() === 11 || (now.getUTCMonth() === 0 && now.getUTCDate() <= 2); })();
 
   return (
-    <header className={`relative z-20 ${christmasSeason ? "zord-holiday-header" : ""} flex items-center justify-between gap-3 border-b border-neon/20 bg-obsidian/90 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] backdrop-blur">
+    <header className={`relative z-20 flex items-center justify-between gap-3 border-b border-neon/20 bg-obsidian/90 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] backdrop-blur ${christmasSeason ? "zord-holiday-header" : ""}`}>
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
