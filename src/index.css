@@ -692,7 +692,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
   opacity: .38;
   background-image:
@@ -715,3 +715,5 @@
   .zord-holiday-snow,
   .zord-holiday-header::after { animation: none !important; }
 }
+
+.zord-holiday-header > * { position: relative; z-index: 1; }
